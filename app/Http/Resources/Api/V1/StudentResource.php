@@ -20,6 +20,7 @@ class StudentResource extends JsonResource
             'nisn' => $this->nisn,
             'nama_lengkap' => $this->nama_lengkap,
             'jenis_kelamin' => $this->jenis_kelamin,
+            'tingkat' => $this->tingkat,
             'classroom' => [
                 'id' => $this->classroom?->id,
                 'nama_kelas' => $this->classroom?->nama_kelas,

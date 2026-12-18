@@ -98,6 +98,7 @@ class StudentController extends Controller
                 $q->where('students.nama_lengkap', 'like', "%{$searchValue}%")
                     ->orWhere('students.nis', 'like', "%{$searchValue}%")
                     ->orWhere('students.nisn', 'like', "%{$searchValue}%")
+                    ->orWhere('students.tingkat', 'like', "%{$searchValue}%")
                     ->orWhere('students.no_hp', 'like', "%{$searchValue}%")
                     ->orWhereHas('classroom', function ($classroomQuery) use ($searchValue) {
                         $classroomQuery->where('nama_kelas', 'like', "%{$searchValue}%");
@@ -114,8 +115,9 @@ class StudentController extends Controller
             2 => 'students.nisn',
             3 => 'students.nama_lengkap',
             5 => 'students.jenis_kelamin',
-            7 => 'students.jabatan_kelas',
-            8 => 'students.no_hp',
+            6 => 'students.tingkat',
+            8 => 'students.jabatan_kelas',
+            9 => 'students.no_hp',
         ];
 
         $orderColumn = $columnOrderMap[$orderColumnIndex] ?? 'students.id';
@@ -172,6 +174,7 @@ class StudentController extends Controller
                 'nama' => e((string) $student->nama_lengkap),
                 'status' => $statusHtml,
                 'jk' => e((string) $student->jenis_kelamin),
+                'tingkat' => e((string) ($student->tingkat ?? '-')),
                 'kelas' => e((string) ($student->classroom->nama_kelas ?? '-')),
                 'jabatan' => e((string) $student->jabatan_kelas_label),
                 'no_hp' => e((string) ($student->no_hp ?? '-')),

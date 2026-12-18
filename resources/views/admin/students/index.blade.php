@@ -137,6 +137,7 @@
                                 <th>Nama</th>
                                 <th>Status</th>
                                 <th>JK</th>
+                                <th>Tingkat</th>
                                 <th>Kelas</th>
                                 <th>Jabatan</th>
                                 <th>No HP</th>

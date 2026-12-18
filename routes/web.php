@@ -642,6 +642,8 @@ Route::middleware(['auth', 'guru'])->group(function () {
         ->name('guru.assessments.daily.score');
     Route::get('/guru/penilaian-akhir', [AssessmentController::class, 'teacherFinal'])->name('guru.assessments.final');
     Route::get('/guru/penilaian-akhir/data', [AssessmentController::class, 'teacherFinalData'])->name('guru.assessments.final.data');
+    Route::get('/guru/rekap-nilai', [AssessmentController::class, 'teacherGradeRecap'])->name('guru.assessments.recap');
+    Route::get('/guru/rekap-nilai/{format}', [AssessmentController::class, 'teacherGradeRecapDownload'])->name('guru.assessments.recap.download');
     Route::post('/guru/penilaian-akhir/{teacherSubject}/method', [AssessmentController::class, 'saveFinal'])
         ->name('guru.assessments.final.method');
     Route::post('/guru/penilaian-akhir/{teacherSubject}/scores/{student}', [AssessmentController::class, 'saveFinalScore'])

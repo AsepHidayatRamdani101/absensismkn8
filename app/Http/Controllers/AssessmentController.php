@@ -142,6 +142,51 @@ class AssessmentController extends Controller
         return $this->finalStudentData($request, $assignment);
     }
 
+    public function teacherGradeRecap(Request $request)
+    {
+        $teacher = $this->teacherIdentity();
+        $assignments = $this->teacherAssignments($teacher);
+        $assignment = $assignments->firstWhere('id', $request->integer('teacher_subject_id'));
+        abort_if($request->filled('teacher_subject_id') && !$assignment, 403, 'Penugasan tidak valid.');
+        $rows = $assignment ? Student::query()->where('classroom_id', $assignment->classroom_id)
+            ->orderBy('nama_lengkap')->get()->map(fn (Student $student) => $this->teacherGradeReportRow($assignment, $student)) : collect();
+
+        return view('assessment.teacher-recap', compact('teacher', 'assignments', 'assignment', 'rows'));
+    }
+
+    public function teacherGradeRecapDownload(Request $request, string $format)
+    {
+        abort_unless(in_array($format, ['pdf', 'excel'], true), 404);
+        $teacher = $this->teacherIdentity();
+        $assignment = $this->teacherAssignments($teacher)->firstWhere('id', $request->integer('teacher_subject_id'));
+        abort_unless($assignment, 422, 'Pilih kelas dan mata pelajaran terlebih dahulu.');
+        $rows = Student::query()->where('classroom_id', $assignment->classroom_id)->orderBy('nama_lengkap')
+            ->get()->map(fn (Student $student) => $this->teacherGradeReportRow($assignment, $student));
+
+        if ($format === 'excel') {
+            return Excel::download(new AssessmentReportExport('final', $rows), 'rekap-nilai-guru.xlsx');
+        }
+
+        return Pdf::loadView('assessment.export', ['kind' => 'final', 'rows' => $rows])
+            ->setPaper('a4', 'landscape')->download('rekap-nilai-guru.pdf');
+    }
+
+    private function teacherGradeReportRow(TeacherSubject $assignment, Student $student): array
+    {
+        $row = $this->studentGradeRow($assignment, $student);
+        return [
+            'Kelas' => $assignment->classroom?->nama_kelas,
+            'Guru' => $assignment->teacher?->nama_lengkap,
+            'Mata Pelajaran' => $assignment->subject?->nama_mapel,
+            'NIS' => $row['nis'],
+            'Siswa' => $row['student'],
+            'Nilai Rata-rata Tugas/Harian' => $row['daily_average'],
+            'Kehadiran Mapel (%)' => $row['attendance_percentage'],
+            'Nilai Akhir' => $row['final_score'],
+            'Metode Nilai' => $row['grading_method'] === 'automatic' ? 'Otomatis' : 'Manual',
+        ];
+    }
+
     public function saveFinal(Request $request, TeacherSubject $teacherSubject)
     {
         $teacher = $this->teacherIdentity();

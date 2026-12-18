@@ -391,6 +391,11 @@ return [
                     'route' => 'guru.assessments.final',
                     'icon' => 'fas fa-fw fa-poll',
                 ],
+                [
+                    'text' => 'Rekap Nilai Guru',
+                    'route' => 'guru.assessments.recap',
+                    'icon' => 'fas fa-fw fa-file-invoice',
+                ],
             ],
         ],
         [

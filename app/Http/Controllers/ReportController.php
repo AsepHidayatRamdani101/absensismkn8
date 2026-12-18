@@ -1038,39 +1038,60 @@ class ReportController extends Controller
 
         [$startDate, $endDate] = $this->resolveDateRange($request);
 
-        $rowsQuery = AttendanceDetail::query()
-            ->with([
-                'student.classroom',
-                'teacherAttendance.subject',
-                'teacherAttendance.classroom',
-            ])
-            ->whereHas('teacherAttendance', function ($query) use ($teacher, $startDate, $endDate, $selectedSubjectId, $selectedClassroomId) {
-                $query->where('teacher_id', $teacher->id);
+        // Rekap guru harus tetap menampilkan seluruh siswa pada kelas yang dipilih,
+        // termasuk siswa yang belum memiliki detail absensi pada periode tersebut.
+        $studentsQuery = Student::query()->with('classroom')->orderBy('nama_lengkap');
+        if ($selectedClassroomId !== null) {
+            $studentsQuery->where('classroom_id', $selectedClassroomId);
+        } else {
+            $studentsQuery->whereIn('classroom_id', $allowedClassroomIds);
+        }
+        $students = $studentsQuery->get();
 
-                if ($startDate && $endDate) {
-                    $query->whereBetween('tanggal', [$startDate, $endDate]);
-                }
+        $details = AttendanceDetail::query()
+            ->join('teacher_attendances', 'teacher_attendances.id', '=', 'attendance_details.teacher_attendance_id')
+            ->where('teacher_attendances.teacher_id', $teacher->id)
+            ->whereIn('attendance_details.student_id', $students->pluck('id'))
+            ->when($startDate && $endDate, fn ($query) => $query->whereBetween('teacher_attendances.tanggal', [$startDate, $endDate]))
+            ->when($selectedSubjectId !== null, fn ($query) => $query->where('teacher_attendances.subject_id', $selectedSubjectId))
+            ->when($selectedClassroomId !== null, fn ($query) => $query->where('teacher_attendances.classroom_id', $selectedClassroomId))
+            ->select('attendance_details.student_id', 'attendance_details.status')
+            ->get()
+            ->groupBy('student_id');
 
-                if ($selectedSubjectId !== null) {
-                    $query->where('subject_id', $selectedSubjectId);
-                }
+        $statusCounts = fn ($items, array $statuses) => $items->whereIn('status', $statuses)->count();
+        $rows = $students->map(function (Student $student) use ($details, $statusCounts) {
+            $items = $details->get($student->id, collect());
+            $hadir = $statusCounts($items, ['Hadir']);
+            $dispen = $statusCounts($items, ['Dispen']);
+            $terlambat = $statusCounts($items, ['Terlambat']);
+            $total = $items->count();
+            $present = $hadir + $dispen + $terlambat;
 
-                if ($selectedClassroomId !== null) {
-                    $query->where('classroom_id', $selectedClassroomId);
-                }
-            })
-            ->orderByDesc('id');
-
-        $rows = $rowsQuery->get();
+            return [
+                'student' => $student,
+                'classroom' => $student->classroom?->nama_kelas ?? '-',
+                'hadir' => $hadir,
+                'dispen' => $dispen,
+                'terlambat' => $terlambat,
+                'bolos' => $statusCounts($items, ['Bolos']),
+                'sakit' => $statusCounts($items, ['Sakit']),
+                'izin' => $statusCounts($items, ['Izin']),
+                'alpa' => $statusCounts($items, ['Alpa', 'Alpha']),
+                'total' => $total,
+                'persen_hadir' => $total > 0 ? round(($present / $total) * 100, 2) : 0,
+            ];
+        });
 
         $totals = [
-            'hadir' => (int) $rows->where('status', 'Hadir')->count(),
-            'sakit' => (int) $rows->where('status', 'Sakit')->count(),
-            'izin' => (int) $rows->where('status', 'Izin')->count(),
-            'alpa' => (int) $rows->filter(function ($item) {
-                return in_array($item->status, ['Alpha', 'Alpa'], true);
-            })->count(),
-            'total' => (int) $rows->count(),
+            'hadir' => (int) $rows->sum('hadir'),
+            'dispen' => (int) $rows->sum('dispen'),
+            'terlambat' => (int) $rows->sum('terlambat'),
+            'bolos' => (int) $rows->sum('bolos'),
+            'sakit' => (int) $rows->sum('sakit'),
+            'izin' => (int) $rows->sum('izin'),
+            'alpa' => (int) $rows->sum('alpa'),
+            'total' => (int) $rows->sum('total'),
         ];
 
         return [

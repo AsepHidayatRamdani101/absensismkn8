@@ -30,6 +30,7 @@ class Student extends Model
         'nama_orang_tua_wali',
         'jenis_kelamin',
         'classroom_id',
+        'tingkat',
         'jabatan_kelas',
         'alamat',
         'no_hp',
@@ -47,6 +48,16 @@ class Student extends Model
 
     protected static function booted(): void
     {
+        static::saving(function (self $student): void {
+            if ($student->classroom_id) {
+                $classroom = Classroom::query()->find($student->classroom_id);
+                $student->tingkat = self::resolveTingkat(
+                    (string) ($classroom?->tingkat ?? ''),
+                    (string) ($classroom?->nama_kelas ?? '')
+                );
+            }
+        });
+
         static::creating(function (self $student): void {
             if (!empty($student->qr_token)) {
                 return;
@@ -54,6 +65,18 @@ class Student extends Model
 
             $student->qr_token = (string) Str::uuid();
         });
+    }
+
+    public static function resolveTingkat(string $classroomLevel, string $classroomName): ?string
+    {
+        $level = strtoupper(trim($classroomLevel));
+        if (in_array($level, ['X', 'XI', 'XII'], true)) {
+            return $level;
+        }
+
+        return preg_match('/^(XII|XI|X)(?:\s|\-|$)/i', trim($classroomName), $matches)
+            ? strtoupper($matches[1])
+            : null;
     }
 
     public function ensureQrToken(): string

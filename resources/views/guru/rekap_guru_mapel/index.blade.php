@@ -10,7 +10,7 @@
     <div class="d-flex justify-content-between align-items-center flex-wrap">
         <div>
             <h1 class="mb-1">Rekap Guru Mapel</h1>
-            <p class="text-muted mb-0">{{ $teacher->nama_lengkap }} - Rekap absensi siswa per mapel yang diampu.</p>
+            <p class="text-muted mb-0">{{ $teacher->nama_lengkap }} - Rekap absensi seluruh siswa pada kelas yang dipilih.</p>
         </div>
         <div class="d-flex mt-2 mt-md-0">
             <a href="{{ route('guru.mapel.rekap.pdf', request()->query()) }}" class="btn btn-danger btn-sm mr-2">
@@ -116,11 +116,14 @@
                 <div class="col-md-12">
                     <div class="alert alert-light border mb-0">
                         <div class="d-flex flex-wrap" style="gap: 1rem;">
-                            <span><strong>Total Data:</strong> {{ $totals['total'] }}</span>
                             <span><strong>Hadir:</strong> {{ $totals['hadir'] }}</span>
+                            <span><strong>Dispen:</strong> {{ $totals['dispen'] }}</span>
+                            <span><strong>Terlambat:</strong> {{ $totals['terlambat'] }}</span>
+                            <span><strong>Bolos:</strong> {{ $totals['bolos'] }}</span>
                             <span><strong>Sakit:</strong> {{ $totals['sakit'] }}</span>
                             <span><strong>Izin:</strong> {{ $totals['izin'] }}</span>
                             <span><strong>Alpa:</strong> {{ $totals['alpa'] }}</span>
+                            <span><strong>Total:</strong> {{ $totals['total'] }}</span>
                         </div>
                     </div>
                 </div>
@@ -135,27 +138,22 @@
                     <thead>
                         <tr>
                             <th width="5%">No</th>
-                            <th>Tanggal</th>
-                            <th>Mapel</th>
                             <th>Kelas</th>
-                            <th>Siswa</th>
-                            <th>Status</th>
-                            <th>Jam Absen</th>
+                            <th>NIS</th>
+                            <th>Nama Siswa</th>
+                            <th>Hadir</th><th>Dispen</th><th>Terlambat</th><th>Bolos</th>
+                            <th>Sakit</th><th>Izin</th><th>Alpa</th><th>Total</th><th>% Hadir</th>
                         </tr>
                     </thead>
                     <tbody>
-                        @foreach ($rows as $item)
-                            @php
-                                $status = $item->status === 'Alpha' ? 'Alpa' : $item->status;
-                            @endphp
+                        @foreach ($rows as $row)
                             <tr>
                                 <td>{{ $loop->iteration }}</td>
-                                <td>{{ $item->teacherAttendance->tanggal ?? '-' }}</td>
-                                <td>{{ $item->teacherAttendance->subject->nama_mapel ?? '-' }}</td>
-                                <td>{{ $item->teacherAttendance->classroom->nama_kelas ?? '-' }}</td>
-                                <td>{{ $item->student->nama_lengkap ?? '-' }}</td>
-                                <td>{{ $status }}</td>
-                                <td>{{ $item->jam_absen ?? '-' }}</td>
+                                <td>{{ $row['classroom'] }}</td><td>{{ $row['student']->nis }}</td>
+                                <td>{{ $row['student']->nama_lengkap }}</td>
+                                <td>{{ $row['hadir'] }}</td><td>{{ $row['dispen'] }}</td><td>{{ $row['terlambat'] }}</td>
+                                <td>{{ $row['bolos'] }}</td><td>{{ $row['sakit'] }}</td><td>{{ $row['izin'] }}</td>
+                                <td>{{ $row['alpa'] }}</td><td>{{ $row['total'] }}</td><td>{{ $row['persen_hadir'] }}%</td>
                             </tr>
                         @endforeach
                     </tbody>

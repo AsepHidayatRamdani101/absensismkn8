@@ -48,6 +48,10 @@
                         name: 'jk'
                     },
                     {
+                        data: 'tingkat',
+                        name: 'tingkat'
+                    },
+                    {
                         data: 'kelas',
                         name: 'kelas',
                         orderable: false

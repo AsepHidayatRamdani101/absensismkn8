@@ -58,6 +58,11 @@ Route::prefix('v1')->group(function () {
             [ReportApiController::class, 'student']
         );
 
+        Route::get(
+            '/reports/teacher/attendance',
+            [ReportApiController::class, 'teacherAttendanceRecap']
+        );
+
         //-----------------------------------
         // DEVICE
         //-----------------------------------
